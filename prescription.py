@@ -282,6 +282,22 @@ class TemplateLine(ModelSQL, ModelView, PrescriptionLineMixin):
     prescription = fields.Many2One('farm.prescription.template',
         'Prescription', required=True, ondelete='CASCADE')
 
+    def get_rec_name(self, name):
+        parts = []
+        if self.product:
+            parts.append(self.product.rec_name)
+        if self.unit:
+            parts.append(self.unit.rec_name)
+        return ' — '.join(parts) or super().get_rec_name(name)
+
+    @classmethod
+    def search_rec_name(cls, name, clause):
+        operator = 'AND' if clause[1].startswith(('!', 'not ')) else 'OR'
+        return [operator,
+            ('product.rec_name', *clause[1:]),
+            ('unit.rec_name', *clause[1:]),
+            ]
+
 
 class Prescription(Workflow, ModelSQL, ModelView, PrescriptionMixin):
     'Prescription'
@@ -639,6 +655,22 @@ class PrescriptionLine(ModelSQL, ModelView, PrescriptionLineMixin):
         self.unit = template.unit
         quantity = (template.quantity / rate) if rate else template.quantity
         self.quantity = self.unit.round(quantity)
+
+    def get_rec_name(self, name):
+        parts = []
+        if self.product:
+            parts.append(self.product.rec_name)
+        if self.unit:
+            parts.append(self.unit.rec_name)
+        return ' — '.join(parts) or super().get_rec_name(name)
+
+    @classmethod
+    def search_rec_name(cls, name, clause):
+        operator = 'AND' if clause[1].startswith(('!', 'not ')) else 'OR'
+        return [operator,
+            ('product.rec_name', *clause[1:]),
+            ('unit.rec_name', *clause[1:]),
+            ]
 
 
 class Move(metaclass=PoolMeta):
